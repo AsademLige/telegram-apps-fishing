@@ -2786,7 +2786,7 @@
             knobPosition: 0.04, fishPosition: 0.52, fishDirection: 1, nextFishTurn: 0,
             progress: 0, lastFrame: 0, sliderStartedAt: 0, sessionNonce: 0, fakeHookAttempted: false, suppressClickUntil: 0,
             splashInterval: null, soundEnabled: true, audio: null, nextVibe: 0, sessionPromise: null,
-            playerName: null, energy: null
+            playerName: null, energy: null, inputs: []
         };
 
         if (DEBUG_MODE) {
@@ -3155,6 +3155,7 @@
             if (state.phase !== 'idle') return;
             els.button.hidden = true;
             state.phase = 'casting';
+            state.inputs = [];
             els.title.textContent = 'ТИХАЯ ЗАВОДЬ';
             els.status.textContent = '';
             els.water.classList.remove('fake-bite', 'real-bite');
@@ -3232,7 +3233,21 @@
             }, delay);
         }
 
-        function hookFish() {
+        const FISHING_INPUT_LIMIT = 1000;
+
+        function recordFishingInput(kind, event) {
+            if (!event || state.inputs.length >= FISHING_INPUT_LIMIT) return;
+            state.inputs.push({
+                seq: state.inputs.length + 1,
+                kind,
+                source: event.code === 'Space' || event.code === 'ArrowUp' ? 'key' : 'pointer',
+                ts: Date.now(),
+                trusted: event.isTrusted !== false
+            });
+        }
+
+        function hookFish(event = null) {
+            recordFishingInput('hook', event);
             if (state.phase === 'fake-bite') {
                 if (state.fakeHookAttempted) return;
                 state.fakeHookAttempted = true;
@@ -3366,13 +3381,19 @@
             els.water.classList.remove('cast', 'fake-bite', 'real-bite');
             state.holding = false;
             const fish = state.fishData || DEBUG_FISH;
+            const sessionInputs = state.inputs;
             if (!DEBUG_MODE) {
                 Promise.resolve(state.sessionPromise).then(() => {
                     if (!state.battle) return;
                     return apiRequest('/fishing/finish', {
                         method: 'POST',
-                        body: JSON.stringify({ battle_id: state.battle.id, result, elapsed_ms: elapsedMs })
-                    });
+                        body: JSON.stringify({
+                            battle_id: state.battle.id,
+                            result,
+                            elapsed_ms: elapsedMs,
+                            inputs: sessionInputs
+                        })
+                    }).then(payload => console.info('[fishing] server validation:', payload.validation));
                 }).catch(error => {
                     console.error('[fishing] finish failed', error);
                     showNotification(`Результат не сохранён: ${error.message}`, '#e95732', 1400);
@@ -3449,7 +3470,7 @@
                 resetSingleScreen();
                 void startFishing();
             } else if (state.phase === 'real-bite' || state.phase === 'fake-bite') {
-                hookFish();
+                hookFish(event);
             }
         });
 
@@ -3457,18 +3478,21 @@
             if (event.target.closest('.catch-modal')) return;
             if (state.phase !== 'playing') return;
             event.preventDefault();
+            if (!state.holding) recordFishingInput('hold_start', event);
             state.holding = true;
             state.suppressClickUntil = performance.now() + 500;
         });
 
-        els.game.addEventListener('pointerup', () => {
+        els.game.addEventListener('pointerup', event => {
             if (state.phase !== 'playing') return;
+            if (state.holding) recordFishingInput('hold_end', event);
             state.holding = false;
         });
 
         ['pointercancel', 'pointerleave'].forEach(type => {
-            els.game.addEventListener(type, () => {
+            els.game.addEventListener(type, event => {
                 if (state.phase !== 'playing') return;
+                if (state.holding) recordFishingInput('hold_end', event);
                 state.holding = false;
             });
         });
@@ -3477,16 +3501,19 @@
             if (event.code !== 'Space' && event.code !== 'ArrowUp') return;
             if ((state.phase === 'real-bite' || state.phase === 'fake-bite') && event.code === 'Space') {
                 event.preventDefault();
-                hookFish();
+                hookFish(event);
                 return;
             }
             if (state.phase !== 'playing') return;
             event.preventDefault();
+            if (!state.holding) recordFishingInput('hold_start', event);
             state.holding = true;
         });
 
         document.addEventListener('keyup', event => {
-            if (event.code === 'Space' || event.code === 'ArrowUp') state.holding = false;
+            if (event.code !== 'Space' && event.code !== 'ArrowUp') return;
+            if (state.holding) recordFishingInput('hold_end', event);
+            state.holding = false;
         });
 
         window.addEventListener('blur', () => { state.holding = false; });
