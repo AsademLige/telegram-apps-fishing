@@ -342,37 +342,6 @@
             background: #e95732;
         }
 
-        #slider-knob.bounce {
-            animation: knobBounce .25s ease-out;
-        }
-
-        @keyframes knobBounce {
-            0% {
-                transform: translate(-50%, -50%) scale(1);
-                filter: brightness(1);
-            }
-
-            30% {
-                transform: translate(-50%, -50%) scale(1.35, 0.75);
-                filter: brightness(2.2);
-            }
-
-            55% {
-                transform: translate(-50%, -50%) scale(0.85, 1.2);
-                filter: brightness(1.4);
-            }
-
-            80% {
-                transform: translate(-50%, -50%) scale(1.08, 0.92);
-                filter: brightness(1.1);
-            }
-
-            100% {
-                transform: translate(-50%, -50%) scale(1);
-                filter: brightness(1);
-            }
-        }
-
         #slider-timer {
             position: relative;
             height: 12px;
@@ -1551,7 +1520,6 @@
         .grass-reed {
             transform-box: fill-box;
             transform-origin: center bottom;
-            will-change: transform;
         }
 
         .grass-blade-svg {
@@ -2141,7 +2109,8 @@
             background: #17221c;
             border: 3px solid #f3e7bd;
             box-shadow: 5px 5px 0 #07120d;
-            overflow: hidden;
+            /* overflow скрыт намеренно: рыбка шире шкалы и рисуется поверх полей,
+               зона и полоски прогресса целиком вписаны в шкалу формулой высоты */
             touch-action: none;
             cursor: default;
         }
@@ -2154,34 +2123,37 @@
             pointer-events: none;
         }
 
-        #slider-knob {
+        /* Зона совпадения: её высота в пикселях равна окну отлова, игрок ведёт её по шкале */
+        #catch-zone {
             position: absolute;
             left: 50%;
-            top: calc(100% - 38px);
-            width: 54px;
-            height: 18px;
-            transform: translateX(-50%);
-            background: #f3e7bd;
-            border: 3px solid #10251d;
-            box-shadow: 3px 3px 0 #07120d;
+            top: 0;
+            box-sizing: border-box;
+            width: 100%;
+            height: 0;
+            transform: translate(-50%, 0);
+            background: rgba(243, 231, 189, .12);
+            border-top: 3px solid rgba(243, 231, 189, .6);
+            border-bottom: 3px solid rgba(243, 231, 189, .6);
             z-index: 2;
             pointer-events: none;
+            transition: background .12s, border-color .12s;
         }
 
-        #slider-knob::after {
-            content: "";
-            position: absolute;
-            inset: 2px 13px;
-            background: #e95732;
+        /* Рыба внутри зоны: шкала отлова растёт, и зона красится цветом прогресса */
+        #catch-zone.aligned {
+            background: rgba(99, 184, 91, .26);
+            border-top-color: #63b85b;
+            border-bottom-color: #63b85b;
         }
 
         #fish-marker {
             position: absolute;
             left: 50%;
-            top: 50%;
-            width: 83px;
-            height: 62px;
-            transform: translate(-50%, -50%);
+            top: 0;
+            width: 78px;
+            height: 58px;
+            transform: translate(-50%, 0);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -2215,10 +2187,11 @@
             left: 0;
             bottom: 0;
             width: 100%;
-            height: 0%;
+            height: 100%;
+            transform: scaleY(0);
             transform-origin: bottom center;
             background: #63b85b;
-            transition: height .05s linear, background .12s;
+            transition: transform .05s linear, background .12s;
         }
 
         #slider-time-left-fill {
@@ -2227,9 +2200,10 @@
             top: 0;
             width: 100%;
             height: 100%;
+            transform: scaleY(1);
             transform-origin: top center;
             background: #e95732;
-            transition: height .05s linear;
+            transition: transform .05s linear;
         }
 
         #slider-time-left {
@@ -2506,6 +2480,40 @@
             color: #f3e7bd;
         }
 
+        /* Кнопка продажи появляется, когда сервер подтвердил выдачу экземпляра в инвентарь */
+        #catch-modal-sell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background: #63b85b;
+            color: #10251d;
+            text-transform: uppercase;
+        }
+
+        /* display: flex перебивает браузерный [hidden], поэтому прячем сами */
+        #catch-modal-sell[hidden] {
+            display: none;
+        }
+
+        /* Эмодзи наследует пиксельные 9px кнопки: монетка в них не читается.
+           Базовая линия у эмодзи своя, поэтому выравнивание отдаём флексу, а не строке. */
+        #catch-modal-sell .sell-coin {
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        #catch-modal-sell:not([hidden]) {
+            animation: rewardSlideIn .5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        #catch-modal-sell.sold {
+            background: #17221c;
+            color: #9eaf86;
+            border-color: #31533f;
+            cursor: default;
+        }
+
         #catch-modal-again {
             padding: 8px 34px;
             font-size: 10px;
@@ -2559,6 +2567,38 @@
             z-index: 15;
         }
 
+        /* Выбор отладочной сложности: вес рыбы, конфиг считается как на сервере */
+        .debug-levels {
+            position: absolute;
+            top: 76px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 5px;
+            z-index: 15;
+        }
+
+        .debug-levels[hidden] {
+            display: none;
+        }
+
+        .debug-levels button {
+            font-family: "Press Start 2P", system-ui;
+            font-size: 8px;
+            padding: 6px 7px;
+            color: #9eaf86;
+            background: #17221c;
+            border: 2px solid #31533f;
+            box-shadow: 3px 3px 0 #07120d;
+            cursor: pointer;
+        }
+
+        .debug-levels button.active {
+            color: #10251d;
+            background: #63b85b;
+            border-color: #f3e7bd;
+        }
+
         .player-header {
             color: #9eaf86;
         }
@@ -2603,6 +2643,7 @@
             <div class="ph-energy" id="session-label">-</div>
         </div>
         <div id="debug-label" class="debug-label" hidden></div>
+        <div id="debug-levels" class="debug-levels" role="group" aria-label="Отладочная сложность" hidden></div>
 
         <section id="status" aria-live="polite">
             <div id="fish-title">ТИХАЯ ЗАВОДЬ</div>
@@ -2680,10 +2721,10 @@
                         <div id="slider-time-left-fill"></div>
                     </div>
                     <div id="slider-track" aria-label="Вертикальная шкала вываживания">
+                        <div id="catch-zone" aria-hidden="true"></div>
                         <div id="fish-marker" aria-hidden="true"><img id="fish-marker-img" src="assets/default.png"
                                 alt="">
                         </div>
-                        <div id="slider-knob"></div>
                     </div>
                     <div id="slider-timer" role="progressbar" aria-label="Прогресс поимки" aria-valuemin="0"
                         aria-valuemax="100" aria-valuenow="0">
@@ -2705,6 +2746,7 @@
                 <div id="catch-modal-name" class="catch-pop-target">Рыба</div>
                 <div id="catch-modal-weight" class="catch-pop-target">0,00 кг</div>
                 <div class="catch-modal-actions">
+                    <button id="catch-modal-sell" type="button" hidden>Продать</button>
                     <button id="catch-modal-close" class="secondary" type="button">В САДОЧЕК</button>
                     <button id="catch-modal-again" type="button">Ловить еще (-1⚡️)</button>
                 </div>
@@ -2753,28 +2795,106 @@
         const envConfigReady = loadEnvConfig();
 
         const initData = DEBUG_MODE ? '' : (tg?.initData || '');
-        const DEBUG_FISH = Object.freeze({
-            fish_id: 'debug-pike', fish_name: 'Тестовая щука', fish_weight_kg: 2.4,
-            fishing_config: {
-                weight_factor: 0.37, fish_speed: 0.37, catch_window: 0.16,
-                progress_gain_per_second: 0.35, progress_loss_per_second: 0.13,
-                knob_speed: 0.58, max_duration_seconds: 24
-            }
+
+        // Отладочные уровни сложности. Числа повторяют FISHING_EASY/HARD_CONFIG из
+        // api/fishing.py: поменял баланс на сервере — обнови здесь, иначе дев-режим
+        // показывает игру, которой на самом деле нет.
+        const DEBUG_WEIGHT_MIN_KG = 0.3;
+        const DEBUG_WEIGHT_MAX_KG = 7.5;
+        const DEBUG_CATCH_WINDOW = 0.16;
+        const DEBUG_LEVELS_KG = Object.freeze([0.5, 1.5, 3.0, 5.0, 7.5]);
+        const DEBUG_DEFAULT_KG = 1.5;
+        const DEBUG_EASY_CONFIG = Object.freeze({
+            fish_speed: 0.38, progress_gain_per_second: 0.38, progress_loss_per_second: 0.10,
+            knob_speed: 0.62, max_duration_seconds: 28
         });
+        const DEBUG_HARD_CONFIG = Object.freeze({
+            fish_speed: 0.46, progress_gain_per_second: 0.28, progress_loss_per_second: 0.14,
+            knob_speed: 0.52, max_duration_seconds: 20
+        });
+
+        // Повторяет Python round(value, digits): половинка уходит к чётному, и решается она
+        // по точному двоичному значению. Math.round(v*1000) на границах вроде 26.5 даёт
+        // другой результат, а пограничные веса в этой интерполяции встречаются часто.
+        function roundHalfEven(value, digits) {
+            const view = new DataView(new ArrayBuffer(8));
+            view.setFloat64(0, Math.abs(value));
+            const bits = view.getBigUint64(0);
+            const biasedExp = Number((bits >> 52n) & 0x7FFn);
+            const rawMantissa = bits & ((1n << 52n) - 1n);
+            const mantissa = biasedExp === 0 ? rawMantissa : rawMantissa | (1n << 52n);
+            const exponent = biasedExp === 0 ? -1074 : biasedExp - 1075;
+
+            const numerator = mantissa * 10n ** BigInt(digits);
+            let quotient;
+            let remainder;
+            if (exponent >= 0) {
+                quotient = numerator << BigInt(exponent);
+                remainder = 0n;
+            } else {
+                const denominator = 1n << BigInt(-exponent);
+                quotient = numerator / denominator;
+                remainder = numerator % denominator;
+                if (remainder * 2n > denominator || (remainder * 2n === denominator && (quotient & 1n) === 1n)) {
+                    quotient += 1n;
+                }
+            }
+
+            const rounded = Number(quotient) / 10 ** digits;
+            return value < 0 ? -rounded : rounded;
+        }
+
+        // Копия build_fishing_config из api/fishing.py.
+        function buildDebugFishingConfig(weightKg) {
+            const span = DEBUG_WEIGHT_MAX_KG - DEBUG_WEIGHT_MIN_KG;
+            const t = Math.max(0, Math.min(1, (weightKg - DEBUG_WEIGHT_MIN_KG) / span));
+            const config = {};
+            Object.keys(DEBUG_EASY_CONFIG).forEach(key => {
+                const easy = DEBUG_EASY_CONFIG[key];
+                const value = easy + (DEBUG_HARD_CONFIG[key] - easy) * t;
+                config[key] = key === 'max_duration_seconds' ? roundHalfEven(value, 0) : roundHalfEven(value, 3);
+            });
+            config.catch_window = DEBUG_CATCH_WINDOW;
+            config.weight_factor = roundHalfEven(t, 3);
+            return config;
+        }
+
+        const DEBUG_FISH_BASE = Object.freeze({ fish_id: 'debug-pike', fish_name: 'Тестовая щука' });
+        // Настоящая цена рыбьего предмета лежит в БД; здесь порядок величины,
+        // достаточный, чтобы разглядеть модалку улова с кнопкой продажи.
+        const DEBUG_FISH_ITEM_PRICE = 200;
+
+        // Копия get_instance_sell_price из features/items/items_manager.py.
+        function debugSellPrice(weightKg) {
+            const base = Math.floor(DEBUG_FISH_ITEM_PRICE / 4);
+            return weightKg ? Math.floor(base * (0.5 + Number(weightKg) / 4)) : base;
+        }
+
+        function debugFish(weightKg) {
+            return {
+                ...DEBUG_FISH_BASE,
+                fish_weight_kg: weightKg,
+                fishing_config: buildDebugFishingConfig(weightKg)
+            };
+        }
+
+        const DEBUG_FISH = Object.freeze(debugFish(DEBUG_DEFAULT_KG));
 
         const els = {
             title: document.getElementById('fish-title'), status: document.getElementById('fish-status'),
             water: document.getElementById('water-scene'), bobber: document.getElementById('bobber'),
             slider: document.getElementById('slider-game'), track: document.getElementById('slider-track'),
-            knob: document.getElementById('slider-knob'), fish: document.getElementById('fish-marker'),
+            catchZone: document.getElementById('catch-zone'), fish: document.getElementById('fish-marker'),
             fishImg: document.getElementById('fish-marker-img'), catchFishImg: document.getElementById('catch-fish-img'),
             progress: document.getElementById('slider-timer-fill'), progressTrack: document.getElementById('slider-timer'),
             timeLeft: document.getElementById('slider-time-left-fill'), timeLeftTrack: document.getElementById('slider-time-left'),
             catchModal: document.getElementById('catch-modal'), catchModalName: document.getElementById('catch-modal-name'),
             catchModalWeight: document.getElementById('catch-modal-weight'), catchModalClose: document.getElementById('catch-modal-close'),
             catchModalAgain: document.getElementById('catch-modal-again'),
+            catchModalSell: document.getElementById('catch-modal-sell'),
             button: document.getElementById('action-button'),
             notification: document.getElementById('notification'), debugLabel: document.getElementById('debug-label'),
+            debugLevels: document.getElementById('debug-levels'),
             player: document.getElementById('player-name'), session: document.getElementById('session-label'),
             game: document.getElementById('game'),
             upperWave: document.querySelector('.bw-upper'),
@@ -2783,14 +2903,42 @@
 
         const state = {
             phase: 'idle', battle: null, fishData: null, timers: [], loopId: null, holding: false,
-            knobPosition: 0.04, fishPosition: 0.52, fishDirection: 1, nextFishTurn: 0,
-            progress: 0, lastFrame: 0, sliderStartedAt: 0, sessionNonce: 0, fakeHookAttempted: false, suppressClickUntil: 0,
+            zonePosition: 0.04, fishPosition: 0.52, fishDirection: 1, nextFishTurn: 0,
+            progress: 0, timeDrainedMs: 0, lastFrame: 0, sliderStartedAt: 0, sessionNonce: 0, fakeHookAttempted: false, suppressClickUntil: 0,
             splashInterval: null, soundEnabled: true, audio: null, nextVibe: 0, sessionPromise: null,
-            playerName: null, energy: null, inputs: []
+            playerName: null, energy: null, inputs: [], lastCatch: null, debugLevelKg: DEBUG_DEFAULT_KG
         };
 
         if (DEBUG_MODE) {
             els.debugLabel.hidden = false;
+            els.debugLevels.hidden = false;
+            state.fishData = debugFish(state.debugLevelKg);
+            renderDebugLevels();
+        }
+
+        function renderDebugLevels() {
+            els.debugLevels.textContent = '';
+            DEBUG_LEVELS_KG.forEach(kg => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = kg.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+                button.title = `${kg} кг`;
+                button.classList.toggle('active', kg === state.debugLevelKg);
+                button.addEventListener('click', event => {
+                    event.stopPropagation();
+                    selectDebugLevel(kg);
+                });
+                els.debugLevels.appendChild(button);
+            });
+        }
+
+        function selectDebugLevel(kg) {
+            state.debugLevelKg = kg;
+            state.fishData = debugFish(kg);
+            const config = state.fishData.fishing_config;
+            els.debugLabel.textContent = `${kg.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} КГ`
+                + ` · СКОР ${config.fish_speed} · ВРЕМЯ ${config.max_duration_seconds}с`;
+            renderDebugLevels();
         }
 
         const badFishAssets = new Set();
@@ -2848,6 +2996,11 @@
 
         initPlayerHeader();
         fetchPlayerInfo();
+        // Возврат из фона не перезагружает страницу, а энергия за это время
+        // могла восстановиться — шапку перечитываем при появлении вкладки.
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) fetchPlayerInfo();
+        });
 
         function apiRequest(path, options = {}) {
             if (DEBUG_MODE) throw new Error('API is disabled in debug mode');
@@ -3116,11 +3269,11 @@
         function resetSingleScreen(message = 'Забрось удочку и жди поклёвку.') {
             clearTimers();
             stopSplashAnimation();
-            state.phase = 'idle'; state.holding = false; state.progress = 0;
+            state.phase = 'idle'; state.holding = false; state.progress = 0; state.timeDrainedMs = 0;
             els.water.classList.remove('cast', 'fake-bite', 'real-bite', 'line-out');
             els.slider.classList.remove('visible');
-            els.progress.style.height = '0%';
-            els.timeLeft.style.height = '100%';
+            els.progress.style.transform = 'scaleY(0)';
+            els.timeLeft.style.transform = 'scaleY(1)';
             els.timeLeftTrack.setAttribute('aria-valuenow', '100');
             els.catchModal.hidden = true;
             els.progress.classList.remove('warn');
@@ -3133,7 +3286,7 @@
         async function createFishingSession() {
             if (DEBUG_MODE) {
                 state.battle = { id: 0 };
-                state.fishData = { ...DEBUG_FISH, fishing_config: { ...DEBUG_FISH.fishing_config } };
+                state.fishData = debugFish(state.debugLevelKg);
                 return;
             }
             const payload = await apiRequest('/fishing/start', {
@@ -3234,6 +3387,8 @@
         }
 
         const FISHING_INPUT_LIMIT = 1000;
+        // Шкала времени тратится только пока рыба вне зоны: в совпадении таймер стоит.
+        const TIMER_FREEZE_ENABLED = true;
 
         function recordFishingInput(kind, event) {
             if (!event || state.inputs.length >= FISHING_INPUT_LIMIT) return;
@@ -3262,7 +3417,8 @@
             state.phase = 'playing';
             state.holding = false;
             state.progress = 0;
-            state.knobPosition = 0.04;
+            state.timeDrainedMs = 0;
+            state.zonePosition = 0.04;
             state.fishPosition = 0.55;
             state.fishDirection = Math.random() < 0.5 ? -1 : 1;
             state.nextFishTurn = 0.55;
@@ -3272,21 +3428,58 @@
             els.title.textContent = '';
             els.status.textContent = '';
             els.slider.classList.add('visible');
-            els.progress.style.height = '0%';
-            els.timeLeft.style.height = '100%';
+            els.progress.style.transform = 'scaleY(0)';
+            els.timeLeft.style.transform = 'scaleY(1)';
             els.timeLeftTrack.setAttribute('aria-valuenow', '100');
+            measureSlider();
             renderSliderPositions();
             state.loopId = requestAnimationFrame(updateFishingLoop);
         }
 
-        function renderSliderPositions() {
+        const sliderGeom = { trackHeight: 0, zoneHeight: 0, fishHeight: 0 };
+
+        // Рыбка занимает почти всю зону, но оставляет зазор, чтобы край зоны был виден.
+        const FISH_MARKER_ZONE_RATIO = 0.85;
+        // Ширина считается из высоты по пропорции спрайта (83×62), иначе рыбка исказится.
+        const FISH_MARKER_ASPECT = 83 / 62;
+
+        function fishingConfig() {
+            return state.fishData?.fishing_config || DEBUG_FISH.fishing_config;
+        }
+
+        // Зона и рыба отсчитываются от центра зоны — самой высокой метки: при разных отсчётах
+        // одна и та же позиция рисует метки в разных пикселях, и совпадение перестаёт читаться глазами.
+        function sliderTravel() {
+            return Math.max(0, sliderGeom.trackHeight - sliderGeom.zoneHeight);
+        }
+
+        // Высоты шкалы зависят от dvh, который Telegram на iOS меняет на лету: перемерять при каждом resize.
+        // Пока шкала скрыта, clientHeight равен нулю — такие замеры отбрасываем, чтобы не закэшировать битую геометрию.
+        function measureSlider() {
             const trackHeight = els.track.clientHeight;
-            const knobHeight = els.knob.offsetHeight || 12;
-            const fishHeight = els.fish.offsetHeight || 28;
-            const knobY = knobHeight / 2 + (1 - state.knobPosition) * Math.max(0, trackHeight - knobHeight);
-            const fishY = fishHeight / 2 + (1 - state.fishPosition) * Math.max(0, trackHeight - fishHeight);
-            els.knob.style.top = `${knobY}px`;
-            els.fish.style.top = `${fishY}px`;
+            if (!trackHeight) return;
+            const catchWindow = Number(fishingConfig().catch_window) || DEBUG_CATCH_WINDOW;
+            // h = w * (H - h): высота зоны равна её же окну отлова в пикселях рабочей шкалы,
+            // поэтому совпадение глазами и совпадение в коде — одно и то же, и на краях зона не обрезается.
+            const zoneHeight = Math.round(catchWindow * trackHeight / (1 + catchWindow));
+            const fishHeight = Math.round(zoneHeight * FISH_MARKER_ZONE_RATIO);
+            sliderGeom.trackHeight = trackHeight;
+            sliderGeom.zoneHeight = zoneHeight;
+            sliderGeom.fishHeight = fishHeight;
+            els.catchZone.style.height = `${zoneHeight}px`;
+            els.fish.style.height = `${fishHeight}px`;
+            els.fish.style.width = `${Math.round(fishHeight * FISH_MARKER_ASPECT)}px`;
+        }
+
+        function renderSliderPositions() {
+            const travel = sliderTravel();
+            const zoneHalf = sliderGeom.zoneHeight / 2;
+            const fishY = zoneHalf + (1 - state.fishPosition) * travel;
+            const zoneY = zoneHalf + (1 - state.zonePosition) * travel;
+            // Голова рыбки нарисована сверху: переворот по вертикали разворачивает её туда, куда она плывёт.
+            const flip = state.fishDirection < 0 ? -1 : 1;
+            els.catchZone.style.transform = `translate(-50%, ${zoneY - zoneHalf}px)`;
+            els.fish.style.transform = `translate(-50%, ${fishY - sliderGeom.fishHeight / 2}px) scaleY(${flip})`;
         }
 
         function updateFishingLoop(now) {
@@ -3294,11 +3487,11 @@
             if (!state.lastFrame) state.lastFrame = now;
             const dt = Math.min(0.05, (now - state.lastFrame) / 1000);
             state.lastFrame = now;
-            const config = state.fishData?.fishing_config || DEBUG_FISH.fishing_config;
+            const config = fishingConfig();
 
-            if (state.holding) state.knobPosition += config.knob_speed * dt;
-            else state.knobPosition -= 1.0 * dt;
-            state.knobPosition = Math.max(0.025, Math.min(0.975, state.knobPosition));
+            if (state.holding) state.zonePosition += config.knob_speed * dt;
+            else state.zonePosition -= 1.0 * dt;
+            state.zonePosition = Math.max(0.025, Math.min(0.975, state.zonePosition));
 
             state.nextFishTurn -= dt;
             if (state.nextFishTurn <= 0) {
@@ -3309,18 +3502,19 @@
             if (state.fishPosition < 0.05) { state.fishPosition = 0.05; state.fishDirection = 1; }
             if (state.fishPosition > 0.95) { state.fishPosition = 0.95; state.fishDirection = -1; }
 
-            const aligned = Math.abs(state.knobPosition - state.fishPosition) <= config.catch_window / 2;
+            const aligned = Math.abs(state.zonePosition - state.fishPosition) <= config.catch_window / 2;
+            els.catchZone.classList.toggle('aligned', aligned);
             if (aligned) state.progress += config.progress_gain_per_second * dt;
             else state.progress -= config.progress_loss_per_second * dt;
             state.progress = Math.max(0, Math.min(1, state.progress));
-            els.progress.style.height = `${state.progress * 100}%`;
+            els.progress.style.transform = `scaleY(${state.progress})`;
             els.progressTrack.setAttribute('aria-valuenow', String(Math.round(state.progress * 100)));
             els.progress.classList.toggle('warn', !aligned && state.progress < 0.2);
             renderSliderPositions();
 
             state.nextVibe -= dt;
             if (state.nextVibe <= 0) {
-                const dist = Math.abs(state.knobPosition - state.fishPosition);
+                const dist = Math.abs(state.zonePosition - state.fishPosition);
                 const range = (config.catch_window || 0.1) * 2;
                 if (dist <= range) {
                     const prox = 1 - dist / range;
@@ -3331,18 +3525,20 @@
                 }
             }
 
-            const elapsed = performance.now() - state.sliderStartedAt;
             const maxDurationMs = Math.max(1, Number(config.max_duration_seconds) || 24) * 1000;
-            const remainingRatio = Math.max(0, 1 - elapsed / maxDurationMs);
-            els.timeLeft.style.height = `${remainingRatio * 100}%`;
+            const frozen = TIMER_FREEZE_ENABLED && aligned;
+            if (!frozen) state.timeDrainedMs += dt * 1000;
+            const remainingRatio = Math.max(0, 1 - state.timeDrainedMs / maxDurationMs);
+            els.timeLeft.style.transform = `scaleY(${remainingRatio})`;
             els.timeLeftTrack.setAttribute('aria-valuenow', String(Math.round(remainingRatio * 100)));
+
+            const elapsed = Math.round(performance.now() - state.sliderStartedAt);
             if (state.progress >= 1) {
-                const elapsedMs = Math.round(elapsed);
-                finishFishing('caught', elapsedMs, 'РЫБА ПОЙМАНА!');
+                finishFishing('caught', elapsed, 'РЫБА ПОЙМАНА!');
                 return;
             }
-            if (elapsed >= maxDurationMs) {
-                finishFishing('escaped', Math.round(elapsed), 'РЫБА УШЛА');
+            if (state.timeDrainedMs >= maxDurationMs) {
+                finishFishing('escaped', elapsed, 'РЫБА УШЛА');
                 return;
             }
             state.loopId = requestAnimationFrame(updateFishingLoop);
@@ -3352,6 +3548,7 @@
             const weight = Number(fish.fish_weight_kg).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             els.catchModalClose.blur()
             els.catchModalAgain.blur()
+            els.catchModalSell.blur()
             els.catchModalName.textContent = fish.fish_name || 'Неизвестная рыба';
             els.catchModalWeight.textContent = `${weight} кг`;
 
@@ -3374,6 +3571,37 @@
             schedule(() => popIn(els.catchModalWeight, false), 960);
         }
 
+        const FISH_SELL_TEXT = Object.freeze({
+            sell: price => `Продать за ${price}`,
+            unknown: 'Продать',
+            sold: price => `Продано +${price}`
+        });
+
+        function setSellButtonLabel(text) {
+            els.catchModalSell.textContent = text;
+            const coin = document.createElement('span');
+            coin.className = 'sell-coin';
+            coin.setAttribute('aria-hidden', 'true');
+            coin.textContent = '💰';
+            els.catchModalSell.appendChild(coin);
+        }
+
+        function resetSellButton() {
+            els.catchModalSell.hidden = true;
+            els.catchModalSell.disabled = false;
+            els.catchModalSell.classList.remove('sold');
+            els.catchModalSell.textContent = '';
+        }
+
+        function showSellButton() {
+            const info = state.lastCatch;
+            if (!info) return;
+            setSellButtonLabel(Number.isFinite(info.sellPrice)
+                ? FISH_SELL_TEXT.sell(info.sellPrice)
+                : FISH_SELL_TEXT.unknown);
+            els.catchModalSell.hidden = false;
+        }
+
         function finishFishing(result, elapsedMs, message, customStatus) {
             if (['caught', 'escaped', 'saving'].includes(state.phase)) return;
             clearTimers();
@@ -3382,6 +3610,8 @@
             state.holding = false;
             const fish = state.fishData || DEBUG_FISH;
             const sessionInputs = state.inputs;
+            state.lastCatch = null;
+            resetSellButton();
             if (!DEBUG_MODE) {
                 Promise.resolve(state.sessionPromise).then(() => {
                     if (!state.battle) return;
@@ -3393,11 +3623,25 @@
                             elapsed_ms: elapsedMs,
                             inputs: sessionInputs
                         })
-                    }).then(payload => console.info('[fishing] server validation:', payload.validation));
+                    }).then(payload => {
+                        console.info('[fishing] server validation:', payload.validation);
+                        if (result !== 'caught' || !payload.meta || !payload.meta.instance_id) return;
+                        state.lastCatch = {
+                            instanceId: payload.meta.instance_id,
+                            sellPrice: Number(payload.meta.sell_price),
+                            selling: false
+                        };
+                        showSellButton();
+                    });
                 }).catch(error => {
                     console.error('[fishing] finish failed', error);
                     showNotification(`Результат не сохранён: ${error.message}`, '#e95732', 1400);
                 });
+            } else if (result === 'caught') {
+                // Экземпляра в инвентаре в отладке нет: цена считается по той же формуле,
+                // чтобы модалку с кнопкой продажи можно было разглядеть без сервера.
+                state.lastCatch = { instanceId: null, sellPrice: debugSellPrice(fish.fish_weight_kg), selling: false };
+                showSellButton();
             }
             state.phase = result;
             els.title.textContent = message;
@@ -3426,6 +3670,37 @@
         els.catchModal.addEventListener('pointerdown', e => e.stopPropagation());
         els.catchModal.addEventListener('pointerup', e => e.stopPropagation());
         els.catchModal.addEventListener('click', e => e.stopPropagation());
+
+        els.catchModalSell.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const info = state.lastCatch;
+            if (!info || info.selling) return;
+            info.selling = true;
+            els.catchModalSell.disabled = true;
+            if (DEBUG_MODE) {
+                info.selling = false;
+                els.catchModalSell.classList.add('sold');
+                setSellButtonLabel(FISH_SELL_TEXT.sold(info.sellPrice));
+                coinSound(true);
+                vibrate('short');
+                return;
+            }
+            apiRequest('/fishing/sell', {
+                method: 'POST',
+                body: JSON.stringify({ instance_id: info.instanceId })
+            }).then(payload => {
+                info.selling = false;
+                info.sellPrice = Number(payload.sold_price);
+                els.catchModalSell.classList.add('sold');
+                setSellButtonLabel(FISH_SELL_TEXT.sold(info.sellPrice));
+                coinSound(true);
+                vibrate('short');
+            }).catch(error => {
+                info.selling = false;
+                els.catchModalSell.disabled = false;
+                showNotification(`Рыба не продана: ${error.message}`, '#e95732', 1400);
+            });
+        });
 
         els.catchModalClose.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -3458,6 +3733,7 @@
         els.game.addEventListener('click', event => {
             if (event.target.closest('.catch-modal')
                 || event.target.closest('#slider-game')
+                || event.target.closest('.debug-levels')
                 || event.target.closest('.fish-action-button')) return;
 
             if (performance.now() < state.suppressClickUntil) {
@@ -3475,7 +3751,7 @@
         });
 
         els.game.addEventListener('pointerdown', event => {
-            if (event.target.closest('.catch-modal')) return;
+            if (event.target.closest('.catch-modal') || event.target.closest('.debug-levels')) return;
             if (state.phase !== 'playing') return;
             event.preventDefault();
             if (!state.holding) recordFishingInput('hold_start', event);
@@ -3522,6 +3798,10 @@
             els.status.textContent = 'Открой игру в Telegram. Для локального теста добавь ?debug=1.';
         }
 
+
+        // Плотность травы: каждый стебель — отдельный анимируемый слой, на iOS WebKit их число ограничено бюджетом текстур.
+        const GRASS_MIN_STEP_PX = 9;
+        const GRASS_TARGET_CLUSTERS = 50;
 
         function renderGrass() {
             const container = document.getElementById('grass-container');
@@ -3587,7 +3867,7 @@
             const COL_FLOWER = '#f3e7bd';
             const COL_LEAF_L = '#31533f';
 
-            const step = Math.max(5, width / 75);
+            const step = Math.max(GRASS_MIN_STEP_PX, width / GRASS_TARGET_CLUSTERS);
             let x = -3;
             while (x < width + 5) {
                 const clusterSize = 1 + Math.floor(Math.random() * 3);
@@ -3749,9 +4029,17 @@
 
         renderGrass();
         let grassResizeTimer = null;
+        let grassRenderedWidth = document.getElementById('grass-container').offsetWidth;
         window.addEventListener('resize', () => {
+            measureSlider();
             clearTimeout(grassResizeTimer);
-            grassResizeTimer = setTimeout(renderGrass, 150);
+            grassResizeTimer = setTimeout(() => {
+                const width = document.getElementById('grass-container').offsetWidth;
+                // На iOS Telegram resize срабатывает из-за скачков dvh, а ширина травы при этом не меняется — пересобирать сотни слоёв незачем.
+                if (width === grassRenderedWidth) return;
+                grassRenderedWidth = width;
+                renderGrass();
+            }, 150);
         });
     </script>
 </body>
